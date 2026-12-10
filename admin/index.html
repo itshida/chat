@@ -1,0 +1,1614 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#F2EFE9" id="theme-color">
+  <title>NOIDEA - Admin Chat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400..500;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    try {
+      var t = localStorage.getItem("theme") || localStorage.getItem("noidea-admin-theme");
+      if (t) {
+        document.documentElement.dataset.theme = t;
+        document.getElementById("theme-color").content = t === "dark" ? "#181B1E" : "#F2EFE9";
+      }
+    } catch (e) { }
+  </script>
+  <style>
+    /* ---------- Tokens (same as homepage + live chat) ---------- */
+    :root {
+      --bg: #FCFCFA;
+      --fg: #2B333A;
+      --fg-soft: #566069;
+      --muted: #8B9298;
+      --surface: #FFFFFF;
+      --well: #F2EFE9;
+      --line-soft: rgba(43, 51, 58, .08);
+      --dash: rgba(43, 51, 58, .15);
+      --c-camel: #C69D6B;
+      --c-camel-soft: #EFE2D0;
+      --c-pine: #556A5D;
+      --c-pine-soft: #DCE4DF;
+      --c-denim: #3B526B;
+      --c-denim-soft: #D8E0E8;
+      --c-bench: #B66957;
+      --c-bench-soft: #EEDAD5;
+      --shadow-xs: 0 1px 2px rgba(43, 51, 58, .04), 0 4px 12px -4px rgba(43, 51, 58, .06);
+      --shadow-sm: 0 2px 6px rgba(43, 51, 58, .05), 0 10px 24px -8px rgba(43, 51, 58, .09);
+      --shadow-md: 0 6px 16px rgba(43, 51, 58, .07), 0 18px 34px -10px rgba(43, 51, 58, .14);
+      --display: "Fraunces", Georgia, serif;
+      --serif: "Newsreader", Georgia, serif;
+      --mono: "IBM Plex Mono", monospace;
+    }
+
+    [data-theme=dark] {
+      --bg: #181B1E;
+      --fg: #ECEAE4;
+      --fg-soft: #B0B5BA;
+      --muted: #7D848B;
+      --surface: #212529;
+      --well: #282D32;
+      --line-soft: rgba(236, 234, 228, .08);
+      --dash: rgba(236, 234, 228, .14);
+      --c-camel: #B89060;
+      --c-camel-soft: #3B3021;
+      --c-pine: #4A5E51;
+      --c-pine-soft: #29372F;
+      --c-denim: #384E66;
+      --c-denim-soft: #263545;
+      --c-bench: #A15B4B;
+      --c-bench-soft: #3D2B27;
+      --shadow-xs: 0 2px 8px rgba(0, 0, 0, .22);
+      --shadow-sm: 0 6px 20px -4px rgba(0, 0, 0, .34);
+      --shadow-md: 0 12px 28px -6px rgba(0, 0, 0, .46);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      text-wrap: pretty;
+    }
+
+    html, body {
+      height: 100%;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--fg);
+      font: 400 1rem/1.55 var(--serif);
+      background-image: radial-gradient(rgba(43, 51, 58, .12) 1px, transparent 0);
+      background-size: 20px 20px;
+      background-position: center top;
+      transition: background-color .25s, color .25s;
+    }
+
+    [data-theme=dark] body {
+      background-image: radial-gradient(rgba(236, 234, 228, .09) 1px, transparent 0);
+    }
+
+    button, input, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--c-denim);
+      outline-offset: 3px;
+    }
+    .hidden { display: none !important; }
+
+    /* ---------- Shared controls ---------- */
+    .eyebrow {
+      font: 500 .68rem/1.4 var(--mono);
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .action-btn {
+      border: 0;
+      border-radius: 13px;
+      padding: 14px 18px;
+      min-height: 51px;
+      background: var(--well);
+      box-shadow: var(--shadow-xs);
+      font: 500 .9rem/1.25 var(--mono);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: transform .18s, background .18s, box-shadow .18s;
+    }
+    .action-btn:hover {
+      background: var(--c-camel-soft);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-sm);
+    }
+    .action-btn:active { transform: scale(.985); }
+    .action-btn.primary { background: var(--c-camel); color: #23292E; }
+    [data-theme=dark] .action-btn.primary { color: #181B1E; }
+    .action-btn.primary:hover { background: var(--c-camel); filter: brightness(1.06); }
+    .action-btn.secondary { background: var(--c-denim-soft); }
+    [data-theme=dark] .action-btn.secondary { background: #2A3948; }
+    .action-btn.danger { background: var(--c-bench-soft); color: var(--c-bench); }
+    .action-btn.danger:hover { background: var(--c-bench); color: #fff; }
+    .action-btn.full { width: 100%; }
+    .action-btn.sm { min-height: 0; padding: 7px 11px; border-radius: 10px; font-size: .62rem; margin-top: 9px; }
+
+    .icon-btn {
+      width: 39px;
+      height: 39px;
+      flex: none;
+      border: 0;
+      border-radius: 11px;
+      background: var(--well);
+      display: grid;
+      place-items: center;
+      font-size: 1.2rem;
+      color: var(--fg-soft);
+      transition: background .18s, transform .18s, color .18s;
+    }
+    .icon-btn:hover { background: var(--c-camel-soft); color: var(--fg); transform: translateY(-1px); }
+    .icon-btn:active { transform: scale(.96); }
+    .security-btn {
+      width: auto;
+      padding: 0 13px;
+      display: inline-flex;
+      gap: 8px;
+      font: 500 .68rem var(--mono);
+    }
+
+    .field { display: grid; gap: 7px; margin: 0 0 15px; text-align: left; }
+    .field label {
+      font: 500 .68rem var(--mono);
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      color: var(--fg-soft);
+    }
+    .field input, .search-input, .composer textarea {
+      width: 100%;
+      border: 1px solid var(--line-soft);
+      border-radius: 11px;
+      background: var(--well);
+      padding: 12px 13px;
+      outline: none;
+      transition: border .2s, background .2s;
+    }
+    .field input:focus, .search-input:focus, .composer textarea:focus {
+      border-color: var(--c-camel);
+      background: var(--surface);
+    }
+    .error-text { font-size: .82rem; color: var(--c-bench); margin-top: 8px; min-height: 1.2em; }
+
+    /* ---------- Login ---------- */
+    #loginScreen { min-height: 100%; display: grid; place-items: center; padding: 24px; }
+    .login-card {
+      width: min(100%, 420px);
+      background: var(--surface);
+      border: 1px solid var(--line-soft);
+      border-radius: 22px;
+      padding: 34px 28px;
+      box-shadow: var(--shadow-md);
+    }
+    .login-title {
+      font: 500 clamp(2.3rem, 7vw, 3.1rem)/1.05 var(--display);
+      letter-spacing: -.045em;
+      margin: 9px 0 10px;
+    }
+    .login-copy { color: var(--fg-soft); font-size: 1.05rem; margin-bottom: 24px; }
+
+    /* ---------- App shell ---------- */
+    #app { height: 100dvh; display: flex; flex-direction: column; min-height: 0; }
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(340px, 1fr) minmax(0, 2fr);
+      gap: 24px;
+      padding: 20px 24px;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line-soft);
+      border-radius: 22px;
+      min-height: 0;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* ---------- Inbox ---------- */
+    .inbox { display: flex; flex-direction: column; position: relative; height: 100%; }
+    .inbox-head {
+      padding: 17px 17px 14px;
+      border-bottom: 1px solid var(--line-soft);
+      display: grid;
+      gap: 13px;
+      flex: none;
+    }
+    .inbox-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
+    .inbox-tools { display: flex; align-items: center; gap: 8px; }
+    .inbox-title { font: 500 1.8rem/1.1 var(--display); letter-spacing: -.04em; }
+
+    .availability-btn {
+      height: 39px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 11px;
+      background: var(--well);
+      box-shadow: var(--shadow-xs);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font: 500 .66rem var(--mono);
+      white-space: nowrap;
+      color: var(--fg-soft);
+      transition: background .18s, transform .18s;
+    }
+    .availability-btn:hover:not(:disabled) { background: var(--c-camel-soft); color: var(--fg); transform: translateY(-1px); }
+    .availability-btn .dot { font-size: .75rem; }
+    .availability-btn.is-online { background: var(--c-pine-soft); color: var(--c-pine); }
+    [data-theme=dark] .availability-btn.is-online { color: #BFD0C5; }
+    .availability-btn.is-online:hover:not(:disabled) { background: var(--c-pine-soft); filter: brightness(.97); }
+
+    .search-wrap { position: relative; }
+    .search-wrap i {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .search-input { padding: 11px 13px 11px 38px; font-size: .92rem; }
+
+    .inbox-summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .filter-row { display: flex; gap: 6px; }
+    .filter {
+      border: 0;
+      background: var(--well);
+      border-radius: 20px;
+      padding: 7px 12px;
+      color: var(--fg-soft);
+      font: 500 .62rem var(--mono);
+      transition: background .18s, color .18s, transform .18s;
+    }
+    .filter:hover { background: var(--c-camel-soft); color: var(--fg); transform: translateY(-1px); }
+    .filter.active { background: var(--c-camel); color: #23292E; }
+    [data-theme=dark] .filter.active { color: #181B1E; }
+    .count {
+      font: 500 .64rem var(--mono);
+      color: var(--muted);
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    .room-list { overflow: auto; flex: 1; overscroll-behavior: contain; }
+    .room-list::-webkit-scrollbar { width: 6px; }
+    .room-list::-webkit-scrollbar-thumb { background: var(--dash); border-radius: 10px; }
+    .room-item {
+      border-bottom: 1px solid var(--line-soft);
+      position: relative;
+      transition: background .15s;
+    }
+    .room-item:hover { background: var(--well); }
+    .room-item.active { background: var(--c-camel-soft); }
+    .room-open {
+      width: 100%;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      border: 0;
+      background: transparent;
+      padding: 13px 15px;
+      text-align: left;
+    }
+    .room-open:focus-visible { outline-offset: -3px; }
+    .avatar {
+      width: 41px;
+      height: 41px;
+      flex: none;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--well);
+      color: var(--c-denim);
+      font-size: 1.2rem;
+    }
+    .room-item:hover .avatar, .room-item.active .avatar { background: var(--surface); }
+    [data-theme=dark] .avatar { color: #9DB3CA; }
+
+    /* two fixed rows: name | time  /  preview | pill, so both columns line up exactly */
+    .room-copy {
+      min-width: 0;
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: 22px 20px;
+      column-gap: 10px;
+      row-gap: 4px;
+      align-items: center;
+    }
+    .room-name-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; }
+    .room-name {
+      font: 500 1rem/22px var(--display);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .room-time {
+      font: 400 .6rem/22px var(--mono);
+      color: var(--muted);
+      white-space: nowrap;
+      justify-self: end;
+    }
+    .room-preview {
+      font-size: .86rem;
+      line-height: 20px;
+      color: var(--fg-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .status-pill {
+      font: 500 .56rem/1 var(--mono);
+      height: 20px;
+      padding: 0 8px;
+      border-radius: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-self: end;
+      white-space: nowrap;
+    }
+    .status-pill.pending { background: var(--c-camel-soft); color: #987345; }
+    [data-theme=dark] .status-pill.pending { color: #D9B98A; }
+    .status-pill.replied { background: var(--c-pine-soft); color: var(--c-pine); }
+    [data-theme=dark] .status-pill.replied { color: #BFD0C5; }
+    .room-item.active .status-pill.pending { background: var(--surface); }
+    .verified { color: #3986D8; font-size: .9em; vertical-align: middle; flex: none; }
+
+    /* ---------- Chat panel ---------- */
+    .chat-panel {
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      overflow: visible;
+      min-width: 0;
+      height: 100%;
+    }
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      color: var(--muted);
+      max-width: 420px;
+      padding: 36px 30px;
+      background: var(--surface);
+      border: 1px solid var(--line-soft);
+      border-radius: 22px;
+      box-shadow: var(--shadow-md);
+    }
+    .room-list .empty-state { margin: 28px 18px; box-shadow: var(--shadow-xs); padding: 28px 20px; }
+    .empty-icon {
+      width: 62px;
+      height: 62px;
+      border-radius: 20px;
+      background: var(--c-camel-soft);
+      color: var(--c-camel);
+      display: grid;
+      place-items: center;
+      font-size: 1.7rem;
+      margin: 0 auto 15px;
+    }
+    .empty-title { font: 500 1.55rem/1.15 var(--display); color: var(--fg); margin-bottom: 6px; }
+    .empty-copy { font-size: .95rem; }
+
+    .chat-content { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+    .chat-content > * { width: 100%; max-width: 900px; margin-inline: auto; }
+
+    .chat-header {
+      height: 66px;
+      min-height: 66px;
+      flex: none;
+      border: 1px solid var(--line-soft);
+      border-radius: 999px;
+      background: var(--surface);
+      padding: 0 14px 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-xs);
+    }
+    .chat-identity { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .chat-avatar {
+      width: 43px;
+      height: 43px;
+      border-radius: 50%;
+      background: var(--well);
+      display: grid;
+      place-items: center;
+      color: var(--c-denim);
+      font-size: 1.3rem;
+      flex: none;
+    }
+    [data-theme=dark] .chat-avatar { color: #9DB3CA; }
+    .chat-copy { min-width: 0; }
+    .chat-name {
+      font: 500 1.14rem/1.1 var(--display);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chat-sub {
+      font: 400 .66rem/1.45 var(--mono);
+      color: var(--muted);
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .head-actions { display: flex; gap: 8px; align-items: center; flex: none; }
+    .mobile-back { display: none; }
+
+    .messages-area {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 18px clamp(4px, 2vw, 22px);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      scroll-behavior: smooth;
+    }
+    .messages-area::-webkit-scrollbar { width: 6px; }
+    .messages-area::-webkit-scrollbar-thumb { background: var(--dash); border-radius: 10px; }
+    .load-older {
+      align-self: center;
+      border: 0;
+      background: var(--well);
+      border-radius: 20px;
+      padding: 7px 13px;
+      color: var(--fg-soft);
+      font: 500 .65rem var(--mono);
+      margin-bottom: 5px;
+    }
+    .load-older:hover { background: var(--c-camel-soft); }
+    .day-divider {
+      align-self: center;
+      font: 500 .65rem var(--mono);
+      color: var(--muted);
+      padding: 5px 12px;
+      background: var(--surface);
+      border: 1px solid var(--line-soft);
+      border-radius: 20px;
+      margin: 9px 0 5px;
+      box-shadow: var(--shadow-xs);
+    }
+    .message-time { font: 400 .62rem var(--mono); color: var(--muted); padding: 0 4px 2px; }
+    .message-row {
+      display: flex;
+      flex-direction: column;
+      max-width: min(78%, 560px);
+      gap: 4px;
+    }
+    .message-row.admin { align-self: flex-end; align-items: flex-end; }
+    .message-row.user { align-self: flex-start; align-items: flex-start; }
+    .message-row.pending { opacity: .62; }
+    .message-row.pending::after { content: "Sending..."; font: 400 .58rem var(--mono); color: var(--muted); padding: 0 4px; }
+
+    .bubble-line { display: flex; align-items: center; gap: 4px; max-width: 100%; }
+    .message-row.admin .bubble-line { flex-direction: row-reverse; }
+    .bubble {
+      padding: 10px 14px;
+      border-radius: 15px;
+      background: var(--well);
+      font-size: 1.02rem;
+      line-height: 1.48;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+      min-width: 0;
+    }
+    .message-row.admin .bubble { background: var(--c-denim-soft); border-bottom-right-radius: 5px; }
+    [data-theme=dark] .message-row.admin .bubble { background: #2A3948; }
+    .message-row.user .bubble { border-bottom-left-radius: 5px; }
+
+    /* delete sits beside the bubble so it never adds height between messages */
+    .msg-del {
+      flex: none;
+      width: 28px;
+      height: 28px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      font-size: .95rem;
+      opacity: 0;
+      transition: opacity .15s, background .15s, color .15s;
+    }
+    .bubble-line:hover .msg-del, .msg-del:focus-visible { opacity: 1; }
+    .msg-del:hover { background: var(--c-bench-soft); color: var(--c-bench); }
+    @media (hover: none) { .msg-del { opacity: .5; } }
+
+    .composer-wrap {
+      flex: none;
+      margin-top: 14px;
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px) * 0);
+      border: 1px solid var(--line-soft);
+      border-radius: 24px;
+      background: var(--surface);
+      box-shadow: var(--shadow-md);
+    }
+    .composer { display: flex; align-items: flex-end; gap: 10px; }
+    .composer textarea {
+      resize: none;
+      max-height: 140px;
+      min-height: 46px;
+      line-height: 1.4;
+      padding: 12px 14px;
+      border-radius: 16px;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .send-btn {
+      height: 46px;
+      width: 48px;
+      flex: 0 0 48px;
+      border: 0;
+      border-radius: 15px;
+      background: var(--c-camel);
+      color: #23292E;
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      box-shadow: var(--shadow-xs);
+    }
+    [data-theme=dark] .send-btn { color: #181B1E; }
+    .send-btn:hover:not(:disabled) { filter: brightness(1.05); }
+    .composer-hint { text-align: center; color: var(--muted); font-size: .68rem; text-wrap: balance; margin-top: 5px; }
+
+    /* ---------- Popovers ---------- */
+    .menu-pop {
+      position: absolute;
+      z-index: 30;
+      right: 12px;
+      top: 72px;
+      width: 215px;
+      padding: 8px;
+      background: var(--surface);
+      border: 1px solid var(--line-soft);
+      border-radius: 15px;
+      box-shadow: var(--shadow-md);
+      transform-origin: top right;
+      animation: pop .16s ease-out;
+    }
+    .profile-pop { top: 66px; width: 255px; }
+    @keyframes pop { from { opacity: 0; transform: translateY(-5px) scale(.98); } to { opacity: 1; transform: none; } }
+    .profile-summary {
+      display: flex;
+      gap: 11px;
+      align-items: center;
+      padding: 6px 6px 12px;
+      border-bottom: 1px dashed var(--dash);
+      margin-bottom: 6px;
+    }
+    .profile-avatar {
+      width: 39px;
+      height: 39px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--well);
+      overflow: hidden;
+      flex: none;
+    }
+    .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .profile-copy { min-width: 0; }
+    .profile-name { font: 500 1rem/1.15 var(--display); }
+    .profile-email { font: 400 .66rem/1.4 var(--mono); color: var(--muted); overflow-wrap: anywhere; margin-top: 3px; }
+    .menu-separator { height: 1px; background: var(--line-soft); margin: 6px 3px; }
+    .coming-soon { margin-left: auto; font: 400 .58rem var(--mono); color: var(--muted); }
+    .menu-pop button {
+      display: flex;
+      width: 100%;
+      gap: 10px;
+      align-items: center;
+      border: 0;
+      background: transparent;
+      text-align: left;
+      padding: 10px 9px;
+      border-radius: 9px;
+      font-size: .95rem;
+    }
+    .menu-pop button i { font-size: 1.1rem; color: var(--fg-soft); width: 18px; }
+    .menu-pop button:hover { background: var(--well); }
+    .menu-pop .danger-text, .menu-pop .danger-text i { color: var(--c-bench); }
+
+    /* ---------- Modal & toast ---------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(18, 22, 25, .42);
+      backdrop-filter: blur(3px);
+      display: grid;
+      place-items: center;
+      padding: 18px;
+    }
+    .modal {
+      width: min(100%, 460px);
+      max-height: min(84dvh, 720px);
+      overflow: auto;
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: var(--shadow-md);
+      animation: pop .18s ease-out;
+    }
+    .modal-title { font: 500 1.55rem/1.12 var(--display); margin-bottom: 9px; }
+    .modal-copy { color: var(--fg-soft); font-size: .98rem; line-height: 1.5; }
+    .modal-actions { display: grid; gap: 8px; margin-top: 20px; }
+    .security-list { display: grid; gap: 9px; margin-top: 17px; }
+    .section-kicker { font: 500 .63rem var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+    .security-item { padding: 12px 13px; background: var(--well); border-radius: 12px; }
+    .security-item-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+    .security-item small { display: block; color: var(--muted); font: 400 .62rem/1.5 var(--mono); margin-top: 5px; overflow-wrap: anywhere; }
+    .toast {
+      position: fixed;
+      z-index: 80;
+      bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translate(-50%, 12px);
+      opacity: 0;
+      pointer-events: none;
+      background: var(--fg);
+      color: var(--bg);
+      padding: 9px 14px;
+      border-radius: 22px;
+      font: 500 .68rem var(--mono);
+      transition: .2s;
+      max-width: calc(100% - 30px);
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* ---------- Tablet + mobile: ONE panel at a time ---------- */
+    @media (max-width: 1023px) {
+      .workspace {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px));
+      }
+      .inbox, .chat-panel {
+        flex: 1;
+        min-height: 0;
+        height: auto;
+        width: 100%;
+        max-width: 760px;
+        margin: 0 auto;
+      }
+      .chat-panel { display: none; }
+      .workspace.chat-open .inbox { display: none; }
+      .workspace.chat-open .chat-panel { display: flex; }
+      .mobile-back { display: grid; }
+      .menu-pop { top: 70px; }
+      .profile-pop { top: 66px; }
+    }
+
+    @media (max-width: 600px) {
+      .workspace { padding-left: 8px; padding-right: 8px; }
+      .inbox-head { padding: 14px 12px 12px; gap: 11px; }
+      .inbox-title { font-size: 1.6rem; }
+      .availability-btn { padding: 0 10px; }
+      .room-open { padding: 12px 11px; gap: 10px; }
+      .chat-header { height: 60px; min-height: 60px; padding: 0 10px 0 8px; }
+      .chat-avatar { width: 38px; height: 38px; }
+      .chat-identity { gap: 9px; }
+      .chat-name { font-size: 1.05rem; }
+      .chat-sub { font-size: .58rem; }
+      .security-btn { width: 39px; padding: 0; justify-content: center; }
+      .security-btn .security-label { display: none; }
+      .messages-area { padding: 14px 4px; }
+      .message-row { max-width: 88%; }
+      .composer-wrap { padding: 8px 9px calc(8px + env(safe-area-inset-bottom, 0px)); border-radius: 21px; margin-top: 9px; }
+      .composer-hint { font-size: .62rem; }
+      .login-card { padding: 28px 21px; }
+      .empty-state { max-width: calc(100% - 28px); padding: 28px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <section id="loginScreen">
+    <form class="login-card" id="loginForm">
+      <div class="eyebrow">NOIDEA . PRIVATE AREA</div>
+      <h1 class="login-title">Welcome back.</h1>
+      <p class="login-copy">Sign in to manage your conversations.</p>
+      <div class="field">
+        <label for="email">Email address</label>
+        <input id="email" type="email" autocomplete="username" required placeholder="you@example.com">
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" required placeholder="Your password">
+      </div>
+      <button class="action-btn primary full" id="loginBtn" type="submit">
+        <i class="ph ph-sign-in"></i> Sign in
+      </button>
+      <p class="error-text" id="loginError" role="alert"></p>
+    </form>
+  </section>
+
+  <main id="app" class="hidden">
+    <div class="workspace" id="workspace">
+      <aside class="panel inbox">
+        <div class="inbox-head">
+          <div class="inbox-toolbar">
+            <h2 class="inbox-title">Chat</h2>
+            <div class="inbox-tools">
+              <button class="availability-btn" id="onlineToggle" disabled>
+                <span class="dot" id="onlineDot">●</span>
+                <span id="onlineText">Loading</span>
+              </button>
+              <button class="icon-btn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">
+                <i class="ph ph-moon" id="themeIcon"></i>
+              </button>
+              <button class="icon-btn" id="profileMenuBtn" title="Account menu" aria-label="Account menu">
+                <i class="ph ph-dots-three-vertical"></i>
+              </button>
+            </div>
+          </div>
+          <div class="search-wrap">
+            <i class="ph ph-magnifying-glass"></i>
+            <input class="search-input" id="searchInput" placeholder="Search conversations..." autocomplete="off">
+          </div>
+          <div class="inbox-summary">
+            <div class="filter-row">
+              <button class="filter active" data-filter="all">All</button>
+              <button class="filter" data-filter="pending">Pending</button>
+              <button class="filter" data-filter="replied">Replied</button>
+            </div>
+            <span class="count" id="roomCount">0 rooms</span>
+          </div>
+        </div>
+        <div class="room-list" id="roomList">
+          <div class="empty-state">
+            <div class="empty-title">Loading inbox</div>
+            <p class="empty-copy">Fetching conversations...</p>
+          </div>
+        </div>
+        <div class="menu-pop profile-pop hidden" id="profileMenu">
+          <div class="profile-summary">
+            <div class="profile-avatar">
+              <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhBm9jHiVXkxHQC3t1d9ONn5nNoCQL2Dy0qKSlu6uqvOWUJP48nyYCymSQfAU3qEy92_yFVAh3Er42xbTLuEr6oVBBJUrKGnVF1C48_yXzs_qhY0mi0UhVgxqSouoJnM7jDW_1MqakOLWhYZYCnIs31KEVZJl6xPr31kcpYD795tqjwkFIVDTfC1L9kL5k6/s1600/1000435795.jpg" alt="Hida">
+            </div>
+            <div class="profile-copy">
+              <div class="profile-name">Hida <i class="ph-fill ph-seal-check verified"></i></div>
+              <div class="profile-email" id="adminEmail"></div>
+            </div>
+          </div>
+          <button id="archiveProfile">
+            <i class="ph ph-archive"></i> Archive <span class="coming-soon">Soon</span>
+          </button>
+          <div class="menu-separator"></div>
+          <button id="logoutBtn" class="danger-text">
+            <i class="ph ph-sign-out"></i> Log out
+          </button>
+        </div>
+      </aside>
+
+      <section class="chat-panel" id="chatPanel">
+        <div class="empty-state" id="chatEmpty">
+          <div class="empty-icon"><i class="ph ph-chat-teardrop-text"></i></div>
+          <h3 class="empty-title">A little space to listen.</h3>
+          <p class="empty-copy">Choose a conversation from your inbox to read and reply.</p>
+        </div>
+        <div class="chat-content hidden" id="chatContent">
+          <header class="chat-header">
+            <div class="chat-identity">
+              <button class="icon-btn mobile-back" id="backInbox" aria-label="Back to conversations" title="Back"><i class="ph ph-arrow-left"></i></button>
+              <div class="chat-avatar"><i class="ph ph-user"></i></div>
+              <div class="chat-copy">
+                <div class="chat-name" id="chatName">Visitor</div>
+                <div class="chat-sub" id="chatMeta"></div>
+              </div>
+            </div>
+            <div class="head-actions">
+              <button class="icon-btn security-btn" id="securityBtn" title="User security">
+                <i class="ph ph-shield-check"></i>
+                <span class="security-label">Security</span>
+              </button>
+              <button class="icon-btn" id="roomMenuBtn" title="Conversation actions" aria-label="Conversation actions">
+                <i class="ph ph-list"></i>
+              </button>
+            </div>
+          </header>
+          <div class="messages-area" id="messages">
+            <button class="load-older hidden" id="loadOlder">Load older messages</button>
+          </div>
+          <div class="composer-wrap">
+            <form class="composer" id="replyForm">
+              <textarea id="replyInput" rows="1" maxlength="4000" placeholder="Write a reply..." aria-label="Write a reply" required></textarea>
+              <button class="send-btn" id="sendBtn" type="submit" title="Send reply" aria-label="Send reply">
+                <i class="ph ph-paper-plane-tilt"></i>
+              </button>
+            </form>
+            <div class="composer-hint">Press Enter to send . Shift + Enter for a new line . 4,000 characters max</div>
+          </div>
+        </div>
+        <div class="menu-pop hidden" id="roomMenu">
+          <button id="menuArchive">
+            <i class="ph ph-archive"></i> Archive <span class="coming-soon">Soon</span>
+          </button>
+          <button id="menuDelete" class="danger-text">
+            <i class="ph ph-trash"></i> Delete conversation
+          </button>
+          <button id="menuBlock" class="danger-text">
+            <i class="ph ph-prohibit"></i> Block user
+          </button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="modal-backdrop hidden" id="modalBackdrop">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h2 class="modal-title" id="modalTitle"></h2>
+      <div class="modal-copy" id="modalCopy"></div>
+      <div id="modalExtra"></div>
+      <div class="modal-actions" id="modalActions"></div>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const CONFIG = {
+        url: "https://sykdldtyrxlcpcqxkalm.supabase.co",
+        key: "sb_publishable_32iELBM222w9wYoziDYKkw_s00TjxCG"
+      };
+      const $ = id => document.getElementById(id);
+      const fnUrl = CONFIG.url + "/functions/v1/";
+      const client = window.supabase.createClient(CONFIG.url, CONFIG.key, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      });
+      const state = {
+        session: null,
+        user: null,
+        rooms: [],
+        selected: null,
+        messages: [],
+        nextCursor: null,
+        hasMore: false,
+        filter: "all",
+        search: "",
+        inboxTimer: null,
+        roomTimer: null,
+        loading: false,
+        online: false,
+        statusReady: false,
+        security: null,
+        inboxOffset: 0,
+        inboxHasMore: false,
+        inboxLoadingMore: false,
+        listScroll: 0
+      };
+      let toastTimer = null;
+
+      // Below 1024px the dashboard shows one panel at a time.
+      const singlePanel = () => window.matchMedia("(max-width:1023px)").matches;
+
+      function toast(s) {
+        $("toast").textContent = s;
+        $("toast").classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2600);
+      }
+
+      function esc(s) {
+        return String(s ?? "").replace(/[&<>"']/g, c => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[c]));
+      }
+
+      function time(v) {
+        if (!v) return "";
+        const d = new Date(v);
+        if (isNaN(d)) return "";
+        const n = new Date();
+        return d.toDateString() === n.toDateString()
+          ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+          : d.toLocaleDateString([], { month: "short", day: "numeric" });
+      }
+
+      function clock(v) {
+        const d = new Date(v);
+        return isNaN(d) ? "" : d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      }
+
+      function fullTime(v) {
+        if (!v) return "";
+        return new Date(v).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+      }
+
+      function statusOf(room) {
+        return room?.last_message?.sender_type === "user" ? "pending" : "replied";
+      }
+
+      function displayName(room) {
+        return room?.user?.display_name || room?.user?.username || "Visitor";
+      }
+
+      function currentToken() {
+        return state.session?.access_token;
+      }
+
+      async function call(name, body = {}) {
+        const token = currentToken();
+        if (!token) throw new Error("Your admin session has expired. Please sign in again.");
+        const res = await fetch(fnUrl + name, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": CONFIG.key,
+            "Authorization": "Bearer " + token
+          },
+          body: JSON.stringify(body),
+          cache: "no-store"
+        });
+        let data = {};
+        try { data = await res.json(); } catch { }
+        if (!res.ok || data.success === false) {
+          if (res.status === 401) {
+            await signOut(false);
+            throw new Error("Your session expired. Please sign in again.");
+          }
+          throw new Error(data.error || "Request failed (" + res.status + ")");
+        }
+        return data;
+      }
+
+      function showLogin() {
+        stopTimers();
+        $("workspace").classList.remove("chat-open");
+        $("app").classList.add("hidden");
+        $("loginScreen").classList.remove("hidden");
+      }
+
+      function showApp() {
+        $("loginScreen").classList.add("hidden");
+        $("app").classList.remove("hidden");
+        $("adminEmail").textContent = state.user?.email || "";
+      }
+
+      function stopTimers() {
+        clearInterval(state.inboxTimer);
+        clearInterval(state.roomTimer);
+        state.inboxTimer = state.roomTimer = null;
+      }
+
+      async function signOut(show = true) {
+        stopTimers();
+        try { await client.auth.signOut(); } catch { }
+        state.session = null;
+        state.user = null;
+        state.rooms = [];
+        state.selected = null;
+        state.messages = [];
+        showEmptyChat();
+        showLogin();
+        if (show) toast("Signed out.");
+      }
+
+      async function validateSession(session) {
+        const { data, error } = await client.auth.getUser(session.access_token);
+        if (error || !data.user) throw new Error("Unable to verify your account.");
+        if (data.user.app_metadata?.role !== "admin") throw new Error("This account is not authorized as an admin.");
+        state.session = session;
+        state.user = data.user;
+        showApp();
+        await Promise.all([loadInbox(), loadChatStatus()]);
+        clearInterval(state.inboxTimer);
+        state.inboxTimer = setInterval(() => loadInbox(true).catch(() => { }), 15000);
+      }
+
+      async function loadInbox(silent = false) {
+        try {
+          const data = await call("admin-inbox", { offset: 0 });
+          state.rooms = data.inbox || [];
+          state.inboxOffset = data.pagination?.next_offset ?? state.rooms.length;
+          state.inboxHasMore = data.pagination?.has_more === true;
+          if (state.selected && !state.rooms.some(r => r.room_id === state.selected.room_id)) {
+            state.selected = null;
+            state.messages = [];
+            showEmptyChat();
+          }
+          renderRooms();
+        } catch (e) {
+          if (!silent) {
+            toast(e.message);
+            if (/session|sign in/i.test(e.message)) showLogin();
+          }
+        }
+      }
+
+      async function loadMoreRooms() {
+        if (!state.inboxHasMore || state.inboxLoadingMore) return;
+        state.inboxLoadingMore = true;
+        try {
+          const d = await call("admin-inbox", { offset: state.inboxOffset });
+          state.rooms.push(...(d.inbox || []));
+          state.inboxOffset = d.pagination?.next_offset ?? (state.inboxOffset + (d.inbox || []).length);
+          state.inboxHasMore = d.pagination?.has_more === true;
+          renderRooms();
+        } catch (e) {
+          toast(e.message);
+        } finally {
+          state.inboxLoadingMore = false;
+        }
+      }
+
+      function renderRooms() {
+        const q = state.search.toLowerCase();
+        const filtered = state.rooms.filter(r => {
+          const s = statusOf(r);
+          const n = displayName(r).toLowerCase();
+          const preview = (r.last_message?.message_text || "").toLowerCase();
+          return (state.filter === "all" || state.filter === s)
+            && (!q || n.includes(q) || preview.includes(q) || String(r.user?.username || "").toLowerCase().includes(q));
+        });
+        // the count follows the selected tab (All / Pending / Replied)
+        $("roomCount").textContent = filtered.length + " room" + (filtered.length === 1 ? "" : "s");
+        if (!filtered.length) {
+          $("roomList").innerHTML = `<div class="empty-state"><div class="empty-icon"><i class="ph ph-inbox"></i></div><h3 class="empty-title">${state.rooms.length ? "No matches" : "Nothing here yet."}</h3><p class="empty-copy">${state.rooms.length ? "Try another search or filter." : "New conversations will appear here."}</p></div>`;
+          return;
+        }
+        $("roomList").innerHTML = filtered.map(r => {
+          const s = statusOf(r);
+          const last = r.last_message?.message_text || "No messages yet";
+          const registered = r.user?.account_type === "registered";
+          return `<div class="room-item ${state.selected?.room_id === r.room_id ? "active" : ""}">
+            <button class="room-open" data-room="${esc(r.room_id)}" aria-label="Open ${esc(displayName(r))}">
+              <div class="avatar"><i class="ph ph-user"></i></div>
+              <div class="room-copy">
+                <span class="room-name-wrap">
+                  <span class="room-name">${esc(displayName(r))}</span>
+                  ${registered ? '<i class="ph-fill ph-seal-check verified" title="Registered"></i>' : ""}
+                </span>
+                <span class="room-time">${esc(time(r.last_message_at || r.room_created_at))}</span>
+                <span class="room-preview">${esc(last)}</span>
+                <span class="status-pill ${s}">${s === "pending" ? "Pending" : "Replied"}</span>
+              </div>
+            </button>
+          </div>`;
+        }).join("");
+        if (state.inboxHasMore) {
+          const more = document.createElement("button");
+          more.className = "load-older";
+          more.style.cssText = "display:block;margin:12px auto";
+          more.textContent = state.inboxLoadingMore ? "Loading..." : "Load more conversations";
+          more.disabled = state.inboxLoadingMore;
+          more.onclick = loadMoreRooms;
+          $("roomList").appendChild(more);
+        }
+        $("roomList").querySelectorAll("[data-room]").forEach(b => b.addEventListener("click", () => openRoom(b.dataset.room)));
+      }
+
+      function showEmptyChat() {
+        $("chatContent").classList.add("hidden");
+        $("chatEmpty").classList.remove("hidden");
+        $("workspace").classList.remove("chat-open");
+        clearInterval(state.roomTimer);
+        state.roomTimer = null;
+        if (history.state?.chat) history.back();
+      }
+
+      // Single-panel mode: go from the chat panel back to the room list.
+      function closeChat() {
+        $("workspace").classList.remove("chat-open");
+        state.selected = null;
+        state.messages = [];
+        clearInterval(state.roomTimer);
+        state.roomTimer = null;
+        $("chatContent").classList.add("hidden");
+        $("chatEmpty").classList.remove("hidden");
+        closeRoomMenu();
+        renderRooms();
+        $("roomList").scrollTop = state.listScroll || 0;
+      }
+
+      async function openRoom(id) {
+        const room = state.rooms.find(r => r.room_id === id);
+        if (!room) return;
+        if (singlePanel()) {
+          state.listScroll = $("roomList").scrollTop;
+          if (!history.state?.chat) history.pushState({ chat: true }, "");
+        }
+        state.selected = room;
+        state.messages = [];
+        state.nextCursor = null;
+        state.hasMore = false;
+        $("chatEmpty").classList.add("hidden");
+        $("chatContent").classList.remove("hidden");
+        $("workspace").classList.add("chat-open");
+        $("chatName").innerHTML = esc(displayName(room)) + (room.user?.account_type === "registered" ? ' <i class="ph-fill ph-seal-check verified" title="Registered"></i>' : "");
+        updateChatMeta(room);
+        renderRooms();
+        $("messages").innerHTML = '<button class="load-older hidden" id="loadOlder">Load older messages</button>';
+        await loadRoomMessages(true);
+        clearInterval(state.roomTimer);
+        state.roomTimer = setInterval(() => refreshRoom().catch(() => { }), 15000);
+      }
+
+      function updateChatMeta(room) {
+        const s = statusOf(room);
+        $("chatMeta").textContent = s === "pending"
+          ? "Pending . Waiting for your reply"
+          : "Replied . Last activity " + time(room.last_message_at || room.room_created_at);
+      }
+
+      function addMessages(list) {
+        let changed = false;
+        for (const m of list || []) {
+          if (m?.message_id && !state.messages.some(x => x.message_id === m.message_id)) {
+            state.messages.push(m);
+            changed = true;
+          }
+        }
+        return changed;
+      }
+
+      async function loadRoomMessages(initial = false) {
+        if (!state.selected) return;
+        const payload = { room_id: state.selected.room_id };
+        if (!initial && state.nextCursor) payload.cursor = state.nextCursor;
+        const data = await call("admin-get-room", payload);
+        if (initial) state.messages = [];
+        addMessages(data.messages);
+        state.hasMore = data.pagination?.has_more === true;
+        state.nextCursor = data.pagination?.next_cursor || null;
+        renderMessages(initial);
+      }
+
+      async function refreshRoom() {
+        if (!state.selected) return;
+        const data = await call("admin-get-room", { room_id: state.selected.room_id });
+        const changed = addMessages(data.messages);
+        const room = state.rooms.find(r => r.room_id === state.selected.room_id);
+        if (room) {
+          state.selected = room;
+          updateChatMeta(room);
+        }
+        if (changed) renderMessages(true);
+      }
+
+      function dayKey(v) {
+        const d = new Date(v);
+        return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
+      }
+
+      function renderMessages(scroll = false) {
+        const box = $("messages");
+        box.innerHTML = "";
+        const older = document.createElement("button");
+        older.className = "load-older" + (state.hasMore ? "" : " hidden");
+        older.id = "loadOlder";
+        older.textContent = "Load older messages";
+        older.addEventListener("click", async () => {
+          older.disabled = true;
+          try { await loadRoomMessages(false); }
+          catch (e) { toast(e.message); }
+          finally { older.disabled = false; }
+        });
+        box.appendChild(older);
+        state.messages.sort((a, b) => new Date(a.created_at) - new Date(b.created_at) || String(a.message_id).localeCompare(String(b.message_id)));
+        let prevDay = "", previous = null;
+        for (const m of state.messages) {
+          const dk = dayKey(m.created_at);
+          if (dk !== prevDay) {
+            const d = document.createElement("div");
+            d.className = "day-divider";
+            d.textContent = new Date(m.created_at).toLocaleDateString([], { weekday: "short", month: "long", day: "numeric", year: "numeric" });
+            box.appendChild(d);
+            prevDay = dk;
+          }
+          const row = document.createElement("div");
+          row.className = "message-row " + (m.sender_type === "admin" ? "admin" : "user") + (m._pending ? " pending" : "");
+          const sameBurst = previous && previous.sender_type === m.sender_type && dayKey(previous.created_at) === dk
+            && (new Date(m.created_at).getTime() - new Date(previous.created_at).getTime()) <= 10 * 60 * 1000;
+          if (!sameBurst) {
+            const t = document.createElement("div");
+            t.className = "message-time";
+            t.textContent = clock(m.created_at);
+            row.appendChild(t);
+          }
+          const line = document.createElement("div");
+          line.className = "bubble-line";
+          const bubble = document.createElement("div");
+          bubble.className = "bubble";
+          bubble.textContent = m.message_text || "";
+          line.appendChild(bubble);
+          if (!m._pending) {
+            const del = document.createElement("button");
+            del.className = "msg-del";
+            del.type = "button";
+            del.title = "Delete message";
+            del.setAttribute("aria-label", "Delete message");
+            del.innerHTML = '<i class="ph ph-trash"></i>';
+            del.addEventListener("click", () => confirmAction(
+              "Delete this message?",
+              "This message will be permanently deleted.",
+              async () => {
+                await call("admin-delete-message", { message_id: m.message_id });
+                state.messages = state.messages.filter(x => x.message_id !== m.message_id);
+                renderMessages();
+                toast("Message deleted.");
+              },
+              "Delete message"
+            ));
+            line.appendChild(del);
+          }
+          row.appendChild(line);
+          box.appendChild(row);
+          previous = m;
+        }
+        if (scroll) box.scrollTop = box.scrollHeight;
+      }
+
+      async function loadChatStatus() {
+        const b = $("onlineToggle");
+        b.disabled = true;
+        state.statusReady = false;
+        try {
+          // chat-status is a public read endpoint; omit Authorization to avoid a CORS preflight mismatch.
+          const res = await fetch(fnUrl + "chat-status", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "apikey": CONFIG.key },
+            body: "{}",
+            cache: "no-store"
+          });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok || d.success === false) throw new Error(d.error || "Unable to retrieve availability.");
+          state.online = d.online_status === true;
+          state.statusReady = true;
+          renderOnline();
+        } catch (e) {
+          state.statusReady = false;
+          $("onlineText").textContent = "Unavailable";
+          $("onlineDot").style.color = "var(--muted)";
+          b.disabled = true;
+          toast("Could not sync availability. " + e.message);
+        }
+      }
+
+      function renderOnline() {
+        $("onlineText").textContent = state.online ? "Online" : "Offline";
+        $("onlineDot").style.color = state.online ? "#5E9B72" : "var(--c-bench)";
+        $("onlineToggle").classList.toggle("is-online", state.online);
+        $("onlineToggle").classList.toggle("is-offline", !state.online);
+        $("onlineToggle").disabled = !state.statusReady;
+      }
+
+      async function setOnline() {
+        if (!state.statusReady) {
+          toast("Availability has not synced yet.");
+          return;
+        }
+        const next = !state.online;
+        const b = $("onlineToggle");
+        b.disabled = true;
+        try {
+          const d = await call("admin-set-status", { online_status: next });
+          state.online = d.online_status === true;
+          renderOnline();
+          toast(state.online ? "You are online." : "You are offline.");
+        } catch (e) {
+          toast(e.message);
+          b.disabled = false;
+        }
+      }
+
+      function confirmAction(title, copy, action, confirmLabel = "Confirm", danger = true) {
+        $("modalTitle").textContent = title;
+        $("modalCopy").textContent = copy;
+        $("modalExtra").innerHTML = "";
+        $("modalActions").innerHTML = `<button class="action-btn ${danger ? "danger" : "primary"}" id="confirmModal">${esc(confirmLabel)}</button><button class="action-btn" id="cancelModal">Cancel</button>`;
+        $("modalBackdrop").classList.remove("hidden");
+        $("cancelModal").onclick = closeModal;
+        $("confirmModal").onclick = async () => {
+          const b = $("confirmModal");
+          b.disabled = true;
+          try {
+            await action();
+            closeModal();
+          } catch (e) {
+            toast(e.message);
+          } finally {
+            b.disabled = false;
+          }
+        };
+      }
+
+      function closeModal() { $("modalBackdrop").classList.add("hidden"); }
+      function closeRoomMenu() { $("roomMenu").classList.add("hidden"); }
+
+      async function deleteRoom() {
+        if (!state.selected) return;
+        const room = state.selected;
+        await call("admin-delete-room", { room_id: room.room_id });
+        state.selected = null;
+        state.messages = [];
+        showEmptyChat();
+        await loadInbox(true);
+        toast("Conversation deleted. User account preserved.");
+      }
+
+      async function blockUser() {
+        if (!state.selected) return;
+        const room = state.selected;
+        await call("admin-block-user", { user_id: room.user_id });
+        state.selected = null;
+        state.messages = [];
+        showEmptyChat();
+        await loadInbox(true);
+        toast("User blocked. Their room and messages were deleted.");
+      }
+
+      function openSecurity() {
+        closeRoomMenu();
+        if (!state.selected) return;
+        $("modalTitle").textContent = "User security";
+        $("modalCopy").textContent = "Review devices and IP addresses associated with this account. Blocking a device or IP also deletes only this selected user's room and messages.";
+        $("modalExtra").innerHTML = '<div class="security-list" id="securityList"><div class="security-item">Loading security details...</div></div>';
+        $("modalActions").innerHTML = '<button class="action-btn" id="securityClose">Close</button>';
+        $("modalBackdrop").classList.remove("hidden");
+        $("securityClose").onclick = closeModal;
+        loadSecurity();
+      }
+
+      async function loadSecurity() {
+        const uid = state.selected?.user_id;
+        if (!uid) return;
+        try {
+          const d = await call("admin-get-user-security", { user_id: uid });
+          state.security = d;
+          renderSecurity(d);
+        } catch (e) {
+          $("securityList").innerHTML = `<div class="security-item">${esc(e.message)}</div>`;
+        }
+      }
+
+      function renderSecurity(d) {
+        const list = $("securityList");
+        if (!list) return;
+        const uid = state.selected?.user_id;
+        let out = `<div class="security-item"><div class="security-item-top"><strong>${esc(d.user?.username || d.user?.user_id || "User")}</strong><span class="status-pill ${d.user?.is_blocked ? "pending" : "replied"}">${d.user?.is_blocked ? "Blocked" : "Active"}</span></div><small>${esc(d.user?.account_type || "")} account . ${esc(d.user?.account_status || "")}</small>${d.user?.is_blocked ? `<button class="action-btn sm" data-unblock-user="${esc(d.user.user_id)}">Unblock user</button>` : ""}</div>`;
+        out += "<div class='section-kicker'>Devices . " + (d.devices || []).length + "</div>";
+        if (!(d.devices || []).length) out += '<div class="security-item">No device records.</div>';
+        for (const x of d.devices || []) {
+          out += `<div class="security-item"><div class="security-item-top"><strong>Browser / device</strong>${x.is_blocked ? '<span class="status-pill pending">Blocked</span>' : '<span class="status-pill replied">Active</span>'}</div><small>Last seen ${esc(fullTime(x.last_seen_at))}<br>Hash: ${esc(x.device_id_hash)}</small>${x.is_blocked ? `<button class="action-btn sm" data-unblock-device="${esc(x.device_id_hash)}">Unblock device</button>` : `<button class="action-btn sm danger" data-block-device="${esc(x.device_id_hash)}">Block device</button>`}</div>`;
+        }
+        out += "<div class='section-kicker'>IP addresses . " + (d.ip_addresses || []).length + "</div>";
+        if (!(d.ip_addresses || []).length) out += '<div class="security-item">No IP records.</div>';
+        for (const x of d.ip_addresses || []) {
+          out += `<div class="security-item"><div class="security-item-top"><strong>${esc(x.ip_address)}</strong>${x.is_blocked ? '<span class="status-pill pending">Blocked</span>' : '<span class="status-pill replied">Active</span>'}</div><small>Last seen ${esc(fullTime(x.last_seen_at))}</small>${x.is_blocked ? `<button class="action-btn sm" data-unblock-ip="${esc(x.ip_address)}">Unblock IP</button>` : `<button class="action-btn sm danger" data-block-ip="${esc(x.ip_address)}">Block IP</button>`}</div>`;
+        }
+        list.innerHTML = out;
+        list.querySelectorAll("[data-unblock-user]").forEach(b => b.onclick = () => confirmAction(
+          "Unblock this user?", "The user will be able to access chat again.",
+          async () => { await call("admin-unblock-user", { user_id: b.dataset.unblockUser }); await loadSecurity(); toast("User unblocked."); },
+          "Unblock", false
+        ));
+        list.querySelectorAll("[data-block-device]").forEach(b => b.onclick = () => confirmAction(
+          "Block this device?", "The selected user's room and all messages will be deleted. Other users are not affected.",
+          async () => { await call("admin-block-device", { user_id: uid, device_id_hash: b.dataset.blockDevice }); closeModal(); state.selected = null; showEmptyChat(); await loadInbox(true); toast("Device blocked."); },
+          "Block device"
+        ));
+        list.querySelectorAll("[data-unblock-device]").forEach(b => b.onclick = () => confirmAction(
+          "Unblock this device?", "This device will no longer be blocked.",
+          async () => { await call("admin-unblock-device", { device_id_hash: b.dataset.unblockDevice }); await loadSecurity(); toast("Device unblocked."); },
+          "Unblock", false
+        ));
+        list.querySelectorAll("[data-block-ip]").forEach(b => b.onclick = () => confirmAction(
+          "Block this IP address?", "This IP is blocked globally. Other users on this IP will also be unable to access chat, but their rooms and data will not be deleted. Only the selected user's room and messages will be deleted.",
+          async () => { await call("admin-block-ip", { user_id: uid, ip_address: b.dataset.blockIp }); closeModal(); state.selected = null; showEmptyChat(); await loadInbox(true); toast("IP address blocked globally."); },
+          "Block IP"
+        ));
+        list.querySelectorAll("[data-unblock-ip]").forEach(b => b.onclick = () => confirmAction(
+          "Unblock this IP address?", "This IP address will be able to access chat again.",
+          async () => { await call("admin-unblock-ip", { ip_address: b.dataset.unblockIp }); await loadSecurity(); toast("IP address unblocked."); },
+          "Unblock", false
+        ));
+      }
+
+      $("loginForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        if (state.loading) return;
+        state.loading = true;
+        $("loginBtn").disabled = true;
+        $("loginError").textContent = "";
+        try {
+          const { data, error } = await client.auth.signInWithPassword({
+            email: $("email").value.trim(),
+            password: $("password").value
+          });
+          if (error) throw error;
+          const s = data.session;
+          if (!s) throw new Error("No active session returned.");
+          await validateSession(s);
+        } catch (err) {
+          $("loginError").textContent = err.message || "Unable to sign in.";
+        } finally {
+          state.loading = false;
+          $("loginBtn").disabled = false;
+        }
+      });
+
+      $("logoutBtn").onclick = () => signOut(true);
+      $("profileMenuBtn").onclick = e => {
+        e.stopPropagation();
+        $("profileMenu").classList.toggle("hidden");
+      };
+      $("archiveProfile").onclick = () => {
+        $("profileMenu").classList.add("hidden");
+        toast("Archive is coming soon.");
+      };
+
+      function applyTheme(t) {
+        document.documentElement.dataset.theme = t;
+        $("themeIcon").className = "ph ph-" + (t === "dark" ? "sun" : "moon");
+        $("theme-color").setAttribute("content", t === "dark" ? "#181B1E" : "#F2EFE9");
+      }
+      $("themeBtn").onclick = () => {
+        const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        applyTheme(next);
+        try { localStorage.setItem("theme", next); } catch { }
+      };
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+
+      $("searchInput").addEventListener("input", e => {
+        state.search = e.target.value;
+        renderRooms();
+      });
+      document.querySelectorAll("[data-filter]").forEach(b => b.onclick = () => {
+        state.filter = b.dataset.filter;
+        document.querySelectorAll("[data-filter]").forEach(x => x.classList.toggle("active", x === b));
+        renderRooms();
+      });
+      $("onlineToggle").onclick = setOnline;
+      $("backInbox").onclick = () => {
+        if (history.state?.chat) history.back();
+        else closeChat();
+      };
+      // phone / browser back button returns to the room list instead of leaving the page
+      window.addEventListener("popstate", () => {
+        if ($("workspace").classList.contains("chat-open")) closeChat();
+      });
+      $("securityBtn").onclick = openSecurity;
+      $("menuArchive").onclick = () => {
+        closeRoomMenu();
+        toast("Archive is coming soon.");
+      };
+      $("roomMenuBtn").onclick = () => {
+        $("roomMenu").classList.toggle("hidden");
+      };
+      $("menuDelete").onclick = () => {
+        closeRoomMenu();
+        confirmAction(
+          "Delete this conversation?",
+          "This permanently deletes the room and all its messages. The user's account and login credentials will remain.",
+          deleteRoom,
+          "Delete conversation"
+        );
+      };
+      $("menuBlock").onclick = () => {
+        closeRoomMenu();
+        confirmAction(
+          "Block this user?",
+          "This permanently blocks the selected user and deletes their room and all messages. Their user account record is preserved. This cannot be undone without manually unblocking them.",
+          blockUser,
+          "Block user"
+        );
+      };
+      $("modalBackdrop").addEventListener("click", e => {
+        if (e.target === $("modalBackdrop")) closeModal();
+      });
+      window.addEventListener("keydown", e => {
+        if (e.key === "Escape") { closeModal(); closeRoomMenu(); $("profileMenu").classList.add("hidden"); }
+      });
+      document.addEventListener("click", e => {
+        if (!e.target.closest("#roomMenu") && !e.target.closest("#roomMenuBtn")) closeRoomMenu();
+        if (!e.target.closest("#profileMenu") && !e.target.closest("#profileMenuBtn")) $("profileMenu").classList.add("hidden");
+      });
+      $("replyInput").addEventListener("input", e => {
+        e.target.style.height = "auto";
+        e.target.style.height = Math.min(e.target.scrollHeight, 140) + "px";
+      });
+      $("replyInput").addEventListener("keydown", e => {
+        if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+          e.preventDefault();
+          $("replyForm").requestSubmit();
+        }
+      });
+      $("replyForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const input = $("replyInput");
+        const text = input.value.trim();
+        const room = state.selected;
+        if (!text || !room) return;
+        if ([...text].length > 4000) {
+          toast("Messages can be up to 4,000 characters.");
+          return;
+        }
+        const pendingId = "pending-" + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(16).slice(2));
+        const pending = {
+          message_id: pendingId,
+          sender_type: "admin",
+          message_text: text,
+          created_at: new Date().toISOString(),
+          _pending: true
+        };
+        state.messages.push(pending);
+        renderMessages(true);
+        input.value = "";
+        input.style.height = "auto";
+        $("sendBtn").disabled = true;
+        try {
+          const d = await call("admin-reply", { room_id: room.room_id, message_text: text });
+          state.messages = state.messages.filter(m => m.message_id !== pendingId);
+          if (d.message) addMessages([d.message]);
+          renderMessages(true);
+          await loadInbox(true);
+        } catch (err) {
+          state.messages = state.messages.filter(m => m.message_id !== pendingId);
+          renderMessages(true);
+          input.value = text;
+          toast(err.message || "Message could not be sent.");
+        } finally {
+          $("sendBtn").disabled = false;
+          input.focus();
+        }
+      });
+
+      async function boot() {
+        const { data } = await client.auth.getSession();
+        if (data.session) {
+          try {
+            await validateSession(data.session);
+          } catch (e) {
+            await signOut(false);
+            $("loginError").textContent = e.message;
+          }
+        } else {
+          showLogin();
+        }
+        client.auth.onAuthStateChange(async (event, session) => {
+          if (event === "SIGNED_OUT") {
+            stopTimers();
+            state.session = null;
+            state.user = null;
+            showLogin();
+          } else if (event === "TOKEN_REFRESHED" && session) {
+            state.session = session;
+          }
+        });
+      }
+      boot();
+    })();
+  </script>
+</body>
+</html>
