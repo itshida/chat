@@ -163,8 +163,8 @@
       padding: 0 13px;
       display: inline-flex;
       gap: 8px;
-      font: 500 .68rem var(--mono);
     }
+    .security-label { font: 500 .68rem var(--mono); }
 
     .field { display: grid; gap: 7px; margin: 0 0 15px; text-align: left; }
     .field label {
@@ -212,6 +212,7 @@
       min-height: 0;
       display: grid;
       grid-template-columns: minmax(340px, 1fr) minmax(0, 2fr);
+      grid-template-rows: minmax(0, 1fr);
       gap: 24px;
       padding: 20px 24px;
     }
@@ -385,6 +386,7 @@
       box-shadow: none;
       overflow: visible;
       min-width: 0;
+      min-height: 0;
       height: 100%;
     }
     .empty-state {
@@ -413,13 +415,17 @@
     .empty-title { font: 500 1.55rem/1.15 var(--display); color: var(--fg); margin-bottom: 6px; }
     .empty-copy { font-size: .95rem; }
 
-    .chat-content { display: flex; flex-direction: column; min-height: 0; flex: 1; }
-    .chat-content > * { width: 100%; max-width: 900px; margin-inline: auto; }
+    .chat-content { --head-h: 66px; position: relative; min-height: 0; flex: 1; }
 
     .chat-header {
-      height: 66px;
-      min-height: 66px;
-      flex: none;
+      position: absolute;
+      z-index: 5;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 900px;
+      height: var(--head-h);
       border: 1px solid var(--line-soft);
       border-radius: 999px;
       background: var(--surface);
@@ -459,13 +465,13 @@
       text-overflow: ellipsis;
     }
     .head-actions { display: flex; gap: 8px; align-items: center; flex: none; }
-    .mobile-back { display: none; }
+    .menu-pop button.only-single, .menu-pop .only-single-sep { display: none; }
 
     .messages-area {
-      flex: 1;
-      min-height: 0;
+      position: absolute;
+      inset: 0;
       overflow-y: auto;
-      padding: 18px clamp(4px, 2vw, 22px);
+      padding: calc(var(--head-h) + 20px) max(14px, calc((100% - 900px) / 2 + 14px)) 120px;
       display: flex;
       flex-direction: column;
       gap: 11px;
@@ -536,16 +542,22 @@
       place-items: center;
       font-size: .95rem;
       opacity: 0;
+      pointer-events: none;
       transition: opacity .15s, background .15s, color .15s;
     }
-    .bubble-line:hover .msg-del, .msg-del:focus-visible { opacity: 1; }
+    @media (hover: hover) { .bubble-line:hover .msg-del { opacity: 1; pointer-events: auto; } }
+    .message-row.tools-open .msg-del, .msg-del:focus-visible { opacity: 1; pointer-events: auto; }
     .msg-del:hover { background: var(--c-bench-soft); color: var(--c-bench); }
-    @media (hover: none) { .msg-del { opacity: .5; } }
 
     .composer-wrap {
-      flex: none;
-      margin-top: 14px;
-      padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px) * 0);
+      position: absolute;
+      z-index: 5;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 900px;
+      padding: 10px 12px;
       border: 1px solid var(--line-soft);
       border-radius: 24px;
       background: var(--surface);
@@ -703,7 +715,8 @@
       .chat-panel { display: none; }
       .workspace.chat-open .inbox { display: none; }
       .workspace.chat-open .chat-panel { display: flex; }
-      .mobile-back { display: grid; }
+      .menu-pop button.only-single { display: flex; }
+      .menu-pop .only-single-sep { display: block; }
       .menu-pop { top: 70px; }
       .profile-pop { top: 66px; }
     }
@@ -714,14 +727,15 @@
       .inbox-title { font-size: 1.6rem; }
       .availability-btn { padding: 0 10px; }
       .room-open { padding: 12px 11px; gap: 10px; }
-      .chat-header { height: 60px; min-height: 60px; padding: 0 10px 0 8px; }
+      .chat-content { --head-h: 60px; }
+      .chat-header { padding: 0 10px; }
       .chat-avatar { width: 38px; height: 38px; }
       .chat-identity { gap: 9px; }
       .chat-name { font-size: 1.05rem; }
       .chat-sub { font-size: .58rem; }
       .security-btn { width: 39px; padding: 0; justify-content: center; }
       .security-btn .security-label { display: none; }
-      .messages-area { padding: 14px 4px; }
+      .messages-area { padding-left: 6px; padding-right: 6px; }
       .message-row { max-width: 88%; }
       .composer-wrap { padding: 8px 9px calc(8px + env(safe-area-inset-bottom, 0px)); border-radius: 21px; margin-top: 9px; }
       .composer-hint { font-size: .62rem; }
@@ -818,7 +832,6 @@
         <div class="chat-content hidden" id="chatContent">
           <header class="chat-header">
             <div class="chat-identity">
-              <button class="icon-btn mobile-back" id="backInbox" aria-label="Back to conversations" title="Back"><i class="ph ph-arrow-left"></i></button>
               <div class="chat-avatar"><i class="ph ph-user"></i></div>
               <div class="chat-copy">
                 <div class="chat-name" id="chatName">Visitor</div>
@@ -849,6 +862,10 @@
           </div>
         </div>
         <div class="menu-pop hidden" id="roomMenu">
+          <button id="menuBack" class="only-single">
+            <i class="ph ph-arrow-left"></i> Back to chats
+          </button>
+          <div class="menu-separator only-single-sep"></div>
           <button id="menuArchive">
             <i class="ph ph-archive"></i> Archive <span class="coming-soon">Soon</span>
           </button>
@@ -1074,7 +1091,7 @@
         // the count follows the selected tab (All / Pending / Replied)
         $("roomCount").textContent = filtered.length + " room" + (filtered.length === 1 ? "" : "s");
         if (!filtered.length) {
-          $("roomList").innerHTML = `<div class="empty-state"><div class="empty-icon"><i class="ph ph-inbox"></i></div><h3 class="empty-title">${state.rooms.length ? "No matches" : "Nothing here yet."}</h3><p class="empty-copy">${state.rooms.length ? "Try another search or filter." : "New conversations will appear here."}</p></div>`;
+          $("roomList").innerHTML = `<div class="empty-state"><div class="empty-icon"><i class="ph ${state.rooms.length ? "ph-magnifying-glass" : "ph-chat-teardrop-text"}"></i></div><h3 class="empty-title">${state.rooms.length ? "No matches" : "Nothing here yet."}</h3><p class="empty-copy">${state.rooms.length ? "Try another search or filter." : "New conversations will appear here."}</p></div>`;
           return;
         }
         $("roomList").innerHTML = filtered.map(r => {
@@ -1196,6 +1213,15 @@
         if (changed) renderMessages(true);
       }
 
+      function dayLabel(v) {
+        const d = new Date(v), n = new Date();
+        const diff = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+        if (diff <= 0) return "Today";
+        if (diff === 1) return "Yesterday";
+        if (diff < 7) return d.toLocaleDateString([], { weekday: "long" });
+        return d.toLocaleDateString([], { month: "long", day: "numeric", year: d.getFullYear() === n.getFullYear() ? undefined : "numeric" });
+      }
+
       function dayKey(v) {
         const d = new Date(v);
         return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
@@ -1222,7 +1248,7 @@
           if (dk !== prevDay) {
             const d = document.createElement("div");
             d.className = "day-divider";
-            d.textContent = new Date(m.created_at).toLocaleDateString([], { weekday: "short", month: "long", day: "numeric", year: "numeric" });
+            d.textContent = dayLabel(m.created_at);
             box.appendChild(d);
             prevDay = dk;
           }
@@ -1243,6 +1269,12 @@
           bubble.textContent = m.message_text || "";
           line.appendChild(bubble);
           if (!m._pending) {
+            line.addEventListener("click", e => {
+              if (e.target.closest(".msg-del")) return;
+              const wasOpen = row.classList.contains("tools-open");
+              document.querySelectorAll(".message-row.tools-open").forEach(r => r.classList.remove("tools-open"));
+              if (!wasOpen) row.classList.add("tools-open");
+            });
             const del = document.createElement("button");
             del.className = "msg-del";
             del.type = "button";
@@ -1490,7 +1522,8 @@
         renderRooms();
       });
       $("onlineToggle").onclick = setOnline;
-      $("backInbox").onclick = () => {
+      $("menuBack").onclick = () => {
+        closeRoomMenu();
         if (history.state?.chat) history.back();
         else closeChat();
       };
@@ -1531,9 +1564,19 @@
         if (e.key === "Escape") { closeModal(); closeRoomMenu(); $("profileMenu").classList.add("hidden"); }
       });
       document.addEventListener("click", e => {
+        if (!e.target.closest(".bubble-line")) document.querySelectorAll(".message-row.tools-open").forEach(r => r.classList.remove("tools-open"));
         if (!e.target.closest("#roomMenu") && !e.target.closest("#roomMenuBtn")) closeRoomMenu();
         if (!e.target.closest("#profileMenu") && !e.target.closest("#profileMenuBtn")) $("profileMenu").classList.add("hidden");
       });
+      const composerWrap = document.querySelector(".composer-wrap");
+      if (window.ResizeObserver) {
+        new ResizeObserver(() => {
+          const ma = $("messages");
+          const stick = ma.scrollHeight - ma.scrollTop - ma.clientHeight < 100;
+          ma.style.paddingBottom = (composerWrap.offsetHeight + 28) + "px";
+          if (stick) ma.scrollTop = ma.scrollHeight;
+        }).observe(composerWrap);
+      }
       $("replyInput").addEventListener("input", e => {
         e.target.style.height = "auto";
         e.target.style.height = Math.min(e.target.scrollHeight, 140) + "px";
