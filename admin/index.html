@@ -213,8 +213,9 @@
       display: grid;
       grid-template-columns: minmax(340px, 1fr) minmax(0, 2fr);
       grid-template-rows: minmax(0, 1fr);
-      gap: 24px;
-      padding: 20px 24px;
+      --edge: 20px;
+      gap: 0;
+      padding: 0;
     }
     .panel {
       background: var(--surface);
@@ -226,7 +227,12 @@
     }
 
     /* ---------- Inbox ---------- */
-    .inbox { display: flex; flex-direction: column; position: relative; height: 100%; }
+    .inbox {
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      margin: var(--edge) 24px var(--edge);
+    }
     .inbox-head {
       padding: 17px 17px 14px;
       border-bottom: 1px solid var(--line-soft);
@@ -388,6 +394,7 @@
       min-width: 0;
       min-height: 0;
       height: 100%;
+      --head-h: 66px;
     }
     .empty-state {
       margin: auto;
@@ -415,15 +422,16 @@
     .empty-title { font: 500 1.55rem/1.15 var(--display); color: var(--fg); margin-bottom: 6px; }
     .empty-copy { font-size: .95rem; }
 
-    .chat-content { --head-h: 66px; position: relative; min-height: 0; flex: 1; }
+    .chat-content { position: relative; min-height: 0; flex: 1; }
 
     .chat-header {
       position: absolute;
       z-index: 5;
-      top: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 100%;
+      top: var(--edge);
+      left: 0;
+      right: 24px;
+      margin-inline: auto;
+      width: auto;
       max-width: 900px;
       height: var(--head-h);
       border: 1px solid var(--line-soft);
@@ -471,7 +479,7 @@
       position: absolute;
       inset: 0;
       overflow-y: auto;
-      padding: calc(var(--head-h) + 20px) max(14px, calc((100% - 900px) / 2 + 14px)) 120px;
+      padding: calc(var(--edge) + var(--head-h) + 20px) max(38px, calc((100% - 24px - 900px) / 2 + 38px)) 120px max(14px, calc((100% - 24px - 900px) / 2 + 14px));
       display: flex;
       flex-direction: column;
       gap: 11px;
@@ -552,10 +560,11 @@
     .composer-wrap {
       position: absolute;
       z-index: 5;
-      bottom: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 100%;
+      bottom: var(--edge);
+      left: 0;
+      right: 24px;
+      margin-inline: auto;
+      width: auto;
       max-width: 900px;
       padding: 10px 12px;
       border: 1px solid var(--line-soft);
@@ -596,7 +605,7 @@
       position: absolute;
       z-index: 30;
       right: 12px;
-      top: 72px;
+      top: calc(var(--edge) + var(--head-h) + 6px);
       width: 215px;
       padding: 8px;
       background: var(--surface);
@@ -607,6 +616,7 @@
       animation: pop .16s ease-out;
     }
     .profile-pop { top: 66px; width: 255px; }
+    #roomMenu { right: calc(36px + max(0px, (100% - 24px - 900px) / 2)); }
     @keyframes pop { from { opacity: 0; transform: translateY(-5px) scale(.98); } to { opacity: 1; transform: none; } }
     .profile-summary {
       display: flex;
@@ -699,35 +709,51 @@
     /* ---------- Tablet + mobile: ONE panel at a time ---------- */
     @media (max-width: 1023px) {
       .workspace {
+        --edge: 10px;
         display: flex;
         flex-direction: column;
         gap: 0;
-        padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px));
+        padding: 0;
       }
-      .inbox, .chat-panel {
+      .inbox {
         flex: 1;
         min-height: 0;
-        height: auto;
-        width: 100%;
+        width: calc(100% - 20px);
         max-width: 760px;
-        margin: 0 auto;
+        margin: calc(var(--edge) + env(safe-area-inset-top, 0px)) auto calc(var(--edge) + env(safe-area-inset-bottom, 0px));
       }
+      .chat-panel {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        max-width: none;
+        margin: 0;
+      }
+      .chat-header, .composer-wrap { left: 50%; right: auto; margin: 0; transform: translateX(-50%); max-width: 760px; width: calc(100% - 20px); }
+      .chat-header { top: calc(var(--edge) + env(safe-area-inset-top, 0px)); }
+      .composer-wrap { bottom: calc(var(--edge) + env(safe-area-inset-bottom, 0px)); }
+      .messages-area {
+        padding-top: calc(var(--edge) + env(safe-area-inset-top, 0px) + var(--head-h) + 20px);
+        padding-left: max(14px, calc((100% - 760px) / 2 + 14px));
+        padding-right: max(14px, calc((100% - 760px) / 2 + 14px));
+      }
+      #roomMenu { right: max(10px, calc((100% - 760px) / 2 + 10px)); }
       .chat-panel { display: none; }
       .workspace.chat-open .inbox { display: none; }
       .workspace.chat-open .chat-panel { display: flex; }
       .menu-pop button.only-single { display: flex; }
       .menu-pop .only-single-sep { display: block; }
-      .menu-pop { top: 70px; }
-      .profile-pop { top: 66px; }
+      .menu-pop { top: calc(var(--edge) + env(safe-area-inset-top, 0px) + var(--head-h) + 6px); }
+      .profile-pop { top: calc(66px + env(safe-area-inset-top, 0px) * 0); }
     }
 
     @media (max-width: 600px) {
-      .workspace { padding-left: 8px; padding-right: 8px; }
+      .inbox { width: calc(100% - 16px); }
       .inbox-head { padding: 14px 12px 12px; gap: 11px; }
       .inbox-title { font-size: 1.6rem; }
       .availability-btn { padding: 0 10px; }
       .room-open { padding: 12px 11px; gap: 10px; }
-      .chat-content { --head-h: 60px; }
+      .chat-panel { --head-h: 60px; }
       .chat-header { padding: 0 10px; }
       .chat-avatar { width: 38px; height: 38px; }
       .chat-identity { gap: 9px; }
@@ -735,9 +761,10 @@
       .chat-sub { font-size: .58rem; }
       .security-btn { width: 39px; padding: 0; justify-content: center; }
       .security-btn .security-label { display: none; }
-      .messages-area { padding-left: 6px; padding-right: 6px; }
+      .messages-area { padding-left: 8px; padding-right: 8px; }
       .message-row { max-width: 88%; }
-      .composer-wrap { padding: 8px 9px calc(8px + env(safe-area-inset-bottom, 0px)); border-radius: 21px; margin-top: 9px; }
+      .composer-wrap { width: calc(100% - 16px); padding: 8px 9px; border-radius: 21px; }
+      .chat-header { width: calc(100% - 16px); }
       .composer-hint { font-size: .62rem; }
       .login-card { padding: 28px 21px; }
       .empty-state { max-width: calc(100% - 28px); padding: 28px 20px; }
@@ -1573,7 +1600,8 @@
         new ResizeObserver(() => {
           const ma = $("messages");
           const stick = ma.scrollHeight - ma.scrollTop - ma.clientHeight < 100;
-          ma.style.paddingBottom = (composerWrap.offsetHeight + 28) + "px";
+          const edge = parseFloat(getComputedStyle(composerWrap).bottom) || 0;
+          ma.style.paddingBottom = (composerWrap.offsetHeight + edge + 20) + "px";
           if (stick) ma.scrollTop = ma.scrollHeight;
         }).observe(composerWrap);
       }
