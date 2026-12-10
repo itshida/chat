@@ -745,6 +745,9 @@
       .menu-pop .only-single-sep { display: block; }
       .menu-pop { top: calc(var(--edge) + env(safe-area-inset-top, 0px) + var(--head-h) + 6px); }
       .profile-pop { top: calc(66px + env(safe-area-inset-top, 0px) * 0); }
+
+      .messages-area { scrollbar-width: none; }
+      .messages-area::-webkit-scrollbar { display: none; }
     }
 
     @media (max-width: 600px) {
